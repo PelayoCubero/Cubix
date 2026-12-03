@@ -1,9 +1,8 @@
-// Herramienta para buscar usuarios y añadirlos como amigos (sin recargar la página).
 (function () {
 
   var input = document.getElementById('amigoBuscar');
   var cont  = document.getElementById('amigoResultados');
-  var lista = document.getElementById('listaAmigos');   // widget "Amigos" (opcional)
+  var rankingLista = document.getElementById('rankingLista');  
 
   if (!input || !cont) {
     console.warn('[amigos] Faltan los elementos #amigoBuscar y #amigoResultados.');
@@ -95,24 +94,15 @@
       .catch(function (e) { mensaje('Error: ' + e.message); });
   }
 
-  function anadirALista(u) {
-    if (!lista) return;
-    var row = document.createElement('div');
-    row.className = 'rank-row';
-    row.innerHTML = '<span class="rank-num"></span><span class="rname"></span><span class="rtime">0.0</span>';
-    row.querySelector('.rname').textContent = ' ' + u.nom + ' ' + u.ape;
-    lista.appendChild(row);
-  }
-
   function anadir(u, fila, btn) {
     btn.disabled = true;
     btn.textContent = 'Añadiendo…';
     post({ accion: 'anadir', id: u.id })
       .then(function (r) {
         if (r.ok) {
-          fila.remove();
-          anadirALista(u);
-          if (!cont.children.length) mensaje('No quedan más usuarios que mostrar.');
+          if (rankingLista && typeof r.ranking === 'string') rankingLista.innerHTML = r.ranking;
+          input.value = '';
+          cont.innerHTML = '';
         } else {
           btn.disabled = false;
           btn.textContent = 'Reintentar';
@@ -126,12 +116,10 @@
       });
   }
 
-  // Busca mientras escribes (con una pequeña espera)
   input.addEventListener('input', function () {
     clearTimeout(temporizador);
+    if (input.value.trim() === '') { cont.innerHTML = ''; return; }
     temporizador = setTimeout(buscar, 250);
   });
-
-  buscar();   // sugerencias iniciales
 
 })();
